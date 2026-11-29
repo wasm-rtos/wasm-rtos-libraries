@@ -1,6 +1,6 @@
 #include "SPI.h"
 
-#include <wasm-rtos.h>
+#include <wasm-rtos-devices.h>
 
 SPIClass SPI("spi0");
 

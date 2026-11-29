@@ -1,6 +1,6 @@
 #include "Arduino.h"
 
-#include <wasm-rtos.h>
+#include <wasm-rtos-devices.h>
 
 HardwareSerial Serial1("uart1");
 HardwareSerial Serial2("uart2");

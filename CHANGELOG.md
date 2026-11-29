@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Device helpers** (`devices/wasm-rtos-devices.h`), moved from
+  wasm-rtos's and wasm-rtos-hw's headers: the usual I2C and SPI
+  transactions, `wr_uart_write_all`, WS2812 LEDs, NEC infrared, 1-Wire's
+  CRC and DS18B20 sensors. The Arduino core and its OneWire and SPI include
+  them.
+
 ## 1.0.0 — 2026-11-13
 
 The first release, for wasm-rtos's guest ABI 1.8.
