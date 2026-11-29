@@ -25,7 +25,7 @@ if [ -n "${WASI_SYSROOT:-}" ]; then
 fi
 output=""
 sources=()
-includes=(-I"$ARDUINO_DIR/cores/wasm-rtos" -I"$KERNEL_DIR/include")
+includes=(-I"$ARDUINO_DIR/cores/wasm-rtos" -I"$KERNEL_DIR/include" -I"$(dirname "$ARDUINO_DIR")/devices")
 for library in "$ARDUINO_DIR"/libraries/*/; do
     includes+=(-I"${library%/}")
 done

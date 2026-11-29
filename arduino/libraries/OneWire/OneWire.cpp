@@ -1,7 +1,7 @@
 #include "OneWire.h"
 
 #include <string.h>
-#include <wasm-rtos.h>
+#include <wasm-rtos-devices.h>
 
 void OneWire::begin(uint8_t pin)
 {
