@@ -181,6 +181,15 @@ writes and a read waits for them.
   read later are the device's; with the SPI before this, 1504
   transactions, and it fails. The other Arduino tests with replies
   (`arduino_core`: `transfer` 0xA5, `transfer16` 0xEDCB) pass as before.
+- Adafruit ST7735's own `graphicstest` (the one line it asks to change for
+  a 1.44" 128x128 display), unmodified otherwise, on an ESP32 with the
+  display: a screen fill 2287 to 6549 ms before (one transaction a byte,
+  where the code lies in flash moving it), 703 ms with the bytes held, 321
+  ms with `transfer()`'s store inline; the bus's calls during a fill about
+  32000 to about 100; the whole example 164 to 61 s (the rest is its own
+  `delay`s). The kernel's profile then finds 90 percent of the samples in
+  the library's own loop (`Adafruit_SPITFT::writeColor`): what is left is
+  the interpreter's.
 - Adafruit GC9A01A's own `graphicstest`, unmodified, on a computer: the
   fill 69 to 25 ms, its bus calls 716729 to 8432; filled rectangles 155
   to 58 ms.
