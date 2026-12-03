@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **SPI bytes held back until a reply is read** (decision 8):
+  `SPI.transfer()` returns an `SPIReply` that becomes the byte when used;
+  bytes whose replies nobody reads go to the bus together, up to 512 at a
+  time, before any other input or output. Adafruit's GC9A01A example,
+  unmodified: a screen fill 69 to 25 ms on a computer.
+
 - **Device helpers** (`devices/wasm-rtos-devices.h`), moved from
   wasm-rtos's and wasm-rtos-hw's headers: the usual I2C and SPI
   transactions, `wr_uart_write_all`, WS2812 LEDs, NEC infrared, 1-Wire's

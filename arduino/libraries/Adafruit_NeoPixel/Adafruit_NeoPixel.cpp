@@ -51,6 +51,7 @@ void Adafruit_NeoPixel::setPin(int16_t pin)
 
 void Adafruit_NeoPixel::show(void)
 {
+    wr_arduino_send_held();
     uint32_t length = (uint32_t)count_ * bytes_per_pixel(type_);
     bool slow = (type_ & NEO_KHZ400) != 0;
     if (channel_ <= 0 || pixels_ == nullptr)

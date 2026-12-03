@@ -67,6 +67,7 @@ static uint8_t wire_result(int32_t result)
 
 uint8_t TwoWire::endTransmission(uint8_t send_stop)
 {
+    wr_arduino_send_held();
     int32_t handle;
     transmitting_ = false;
     if (tx_overflow_)
@@ -86,6 +87,7 @@ uint8_t TwoWire::endTransmission(uint8_t send_stop)
 
 size_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool send_stop)
 {
+    wr_arduino_send_held();
     wr_i2c_op ops[2];
     uint32_t count = 0;
     int32_t handle = device(address);

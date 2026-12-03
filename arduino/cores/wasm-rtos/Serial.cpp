@@ -14,6 +14,7 @@ size_t StdioSerial::write(uint8_t byte) { return write(&byte, 1); }
 /* Whole lines reach the system at once; flush() sends what is left. */
 size_t StdioSerial::write(const uint8_t* buffer, size_t size)
 {
+    wr_arduino_send_held();
     size_t written = fwrite(buffer, 1, size, stdout);
     if (memchr(buffer, '\n', size) != nullptr)
         fflush(stdout);

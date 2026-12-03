@@ -29,6 +29,7 @@ int32_t OneWire::run(uint32_t kind, void* data, uint32_t length, bool power)
 
 uint8_t OneWire::reset(void)
 {
+    wr_arduino_send_held();
     return run(WR_ONEWIRE_RESET, 0, 0, false) == 0 ? 1 : 0;
 }
 
@@ -48,17 +49,20 @@ void OneWire::skip(void)
 
 void OneWire::write(uint8_t v, uint8_t power)
 {
+    wr_arduino_send_held();
     run(WR_ONEWIRE_WRITE, &v, 1, power != 0);
 }
 
 void OneWire::write_bytes(const uint8_t* buf, uint16_t count, bool power)
 {
+    wr_arduino_send_held();
     if (count > 0)
         run(WR_ONEWIRE_WRITE, (void*)buf, count, power);
 }
 
 uint8_t OneWire::read(void)
 {
+    wr_arduino_send_held();
     uint8_t value = 0xFF;
     if (run(WR_ONEWIRE_READ, &value, 1, false) != 0)
         value = 0xFF;
@@ -67,18 +71,21 @@ uint8_t OneWire::read(void)
 
 void OneWire::read_bytes(uint8_t* buf, uint16_t count)
 {
+    wr_arduino_send_held();
     if (count > 0 && run(WR_ONEWIRE_READ, buf, count, false) != 0)
         memset(buf, 0xFF, count);
 }
 
 void OneWire::write_bit(uint8_t v)
 {
+    wr_arduino_send_held();
     uint8_t bit = v & 1;
     run(WR_ONEWIRE_WRITE_BITS, &bit, 1, false);
 }
 
 uint8_t OneWire::read_bit(void)
 {
+    wr_arduino_send_held();
     uint8_t bit = 1;
     if (run(WR_ONEWIRE_READ_BITS, &bit, 1, false) != 0)
         bit = 1;
@@ -87,6 +94,7 @@ uint8_t OneWire::read_bit(void)
 
 void OneWire::depower(void)
 {
+    wr_arduino_send_held();
     if (bus_ > 0)
         wr_onewire_transaction(bus_, 0, 0);
 }

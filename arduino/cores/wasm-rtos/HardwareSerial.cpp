@@ -65,6 +65,7 @@ int HardwareSerial::availableForWrite() { return port_ > 0 && wr_uart_wait_writa
 /* Waits for room, as Arduino's write blocks while the send buffer is full. */
 size_t HardwareSerial::write(const uint8_t* buffer, size_t size)
 {
+    wr_arduino_send_held();
     if (port_ <= 0)
         return 0;
     int32_t sent = wr_uart_write_all(port_, buffer, (uint32_t)size, WR_WAIT_FOREVER);
