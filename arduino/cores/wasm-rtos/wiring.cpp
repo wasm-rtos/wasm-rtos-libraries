@@ -70,17 +70,19 @@ static uint32_t gpio_flags(uint8_t mode)
     }
 }
 
-/* The pin's handle, opened in mode on first use; 0 when the device has no such pin. */
-static int32_t pin_handle(uint8_t pin, uint8_t mode)
+/* The pin opened in mode for digital use, which ends its PWM, as on Arduino; 0 when the device has no such pin. */
+static int32_t pin_open(uint8_t pin, uint8_t mode)
 {
-    /* Digital use of a pin ends its PWM, as on Arduino. */
     release_pwm(pin);
-    if (g_pins[pin] <= 0)
-    {
-        g_pins[pin] = wr_gpio_open_cstr(wr_arduino_pin_name(pin), gpio_flags(mode));
-        g_pin_modes[pin] = mode;
-    }
+    g_pins[pin] = wr_gpio_open_cstr(wr_arduino_pin_name(pin), gpio_flags(mode));
+    g_pin_modes[pin] = mode;
     return g_pins[pin] > 0 ? g_pins[pin] : 0;
+}
+
+/* The pin's handle, opened on first use. An open one has no PWM or analog output: opening those closes it. */
+static inline int32_t pin_handle(uint8_t pin, uint8_t mode)
+{
+    return g_pins[pin] > 0 ? g_pins[pin] : pin_open(pin, mode);
 }
 
 void pinMode(uint8_t pin, uint8_t mode)

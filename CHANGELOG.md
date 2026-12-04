@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`digitalWrite` and `digitalRead` twice as fast**: a pin already open
+  goes straight to its call; closing its PWM or analog output and opening
+  it happen only the first time (an open pin has neither: opening them
+  closes it). On a computer 36 to 18 ns a call.
+
 - **SPI bytes held back until a reply is read** (decision 8):
   `SPI.transfer()` returns an `SPIReply` that becomes the byte when used;
   bytes whose replies nobody reads go to the bus together, up to 512 at a
