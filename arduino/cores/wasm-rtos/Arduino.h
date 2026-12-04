@@ -115,6 +115,19 @@ unsigned long pulseIn(uint8_t pin, uint8_t state, unsigned long timeout);
 void setup(void);
 void loop(void);
 
+/*
+ * Writes a library holds back (SPI's bytes, decision 8): what sends them,
+ * set while some are held, NULL otherwise. Every other input or output of
+ * the core and its libraries sends them first, so they reach their bus in
+ * order with the pins, the time and the other buses.
+ */
+extern void (*wr_arduino_held)(void);
+static inline void wr_arduino_send_held(void)
+{
+    if (wr_arduino_held)
+        wr_arduino_held();
+}
+
 /* The device profile's name for an Arduino pin number; programs may override it. */
 const char* wr_arduino_pin_name(uint8_t pin);
 /* The device profile's name for an analog input (A0 -> "a0"); programs may override it. */

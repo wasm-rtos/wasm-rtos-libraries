@@ -35,7 +35,7 @@ DallasTemperature (DS18B20 sensors, also on parasite power) over OneWire.
 | `analogWrite` on a pin with an analog output, `dacWrite`, `dacDisable` | `dac` channel named like the pin (`"gpio25"`), scaled from `analogWriteResolution` (or 8 bits) to the converter's |
 | `analogWrite` elsewhere, `tone` | `pwm` on the pin, 1 kHz by default (`analogWriteFrequency`), `analogWriteResolution` 8 bits by default; `digitalWrite` on the pin ends it |
 | `Wire` (`"i2c0"`), `Wire1` (`"i2c1"`) | `i2c`; `endTransmission(false)` and `requestFrom` make one transaction with a repeated start |
-| `SPI` (`"spi0"`) | `spi`, taking the whole bus: libraries drive chip select with `digitalWrite` |
+| `SPI` (`"spi0"`) | `spi`, taking the whole bus: libraries drive chip select with `digitalWrite`; single bytes go in batches of up to 512 (`WR_SPI_HELD_MAX`), sent when a reply is read or before any other I/O |
 | `Encoder(A, B)` | `counter` quadrature encoder `"gpioA"`, every edge counted (x4) by the hardware; `read`, `write`, `readAndReset` |
 | `OneWire(N)` | `onewire` bus `"gpioN"`, taking the whole bus: each call is one transaction, `write(v, 1)` leaves the strong pull-up on until the next call or `depower()`, `search()` runs in the kernel |
 | `Adafruit_NeoPixel(n, N, type)` | `pulse` output `"gpioN"`: `show()` sends the bytes with the LED bit timings (800 or 400 kHz) and latches them with 300 us low; RGB and RGBW orders, brightness, `ColorHSV`, `gamma32`, `rainbow` |
@@ -50,8 +50,10 @@ DallasTemperature (DS18B20 sensors, also on parasite power) over OneWire.
   bit-banging a protocol in microseconds is not possible from a program.
 - Code that writes a chip's registers (`PORTB`, ESP32 peripherals) does not
   work: the program runs on any chip.
-- Libraries that send each byte with `SPI.transfer()` on boards they do not
-  know (Adafruit's TFT drivers outside ESP32 and RP2040, for example) make
-  one bus transaction per byte: correct, but slower than a bulk write.
+- `SPI.transfer()` returns an `SPIReply`, which becomes the received byte
+  when used as one: bytes whose replies are not read are held and sent
+  together, before any other input or output (decision 8). Taking the
+  method's address as `uint8_t (SPIClass::*)(uint8_t)` does not compile; a
+  reply kept and read after the next batch started reads 0.
 - Every `Wire` address a sketch uses stays open for the program until it
   ends, so another program cannot use the same address meanwhile.

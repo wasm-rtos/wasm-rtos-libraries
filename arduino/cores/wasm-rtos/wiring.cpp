@@ -85,6 +85,7 @@ static int32_t pin_handle(uint8_t pin, uint8_t mode)
 
 void pinMode(uint8_t pin, uint8_t mode)
 {
+    wr_arduino_send_held();
     release_pwm(pin);
     if (g_pins[pin] > 0)
     {
@@ -97,6 +98,7 @@ void pinMode(uint8_t pin, uint8_t mode)
 
 void digitalWrite(uint8_t pin, uint8_t value)
 {
+    wr_arduino_send_held();
     int32_t handle = pin_handle(pin, OUTPUT);
     if (handle == 0)
         return;
@@ -111,6 +113,7 @@ void digitalWrite(uint8_t pin, uint8_t value)
 
 int digitalRead(uint8_t pin)
 {
+    wr_arduino_send_held();
     int32_t handle = pin_handle(pin, INPUT);
     return handle != 0 && wr_gpio_get(handle) == 1 ? HIGH : LOW;
 }
@@ -126,6 +129,7 @@ static uint32_t rescale(uint32_t value, int from_bits, int to_bits)
 /* Channels stay open: reading is shared, and opening again each time would cost a call. */
 int analogRead(uint8_t pin)
 {
+    wr_arduino_send_held();
     static int32_t channels[MAX_PINS];
     int32_t raw;
     int32_t bits;
@@ -178,6 +182,7 @@ static int32_t dac_handle(uint8_t pin)
 
 void dacWrite(uint8_t pin, uint8_t value)
 {
+    wr_arduino_send_held();
     int32_t output = dac_handle(pin);
     if (output > 0)
         wr_dac_write(output, rescale(value, 8, (int)wr_dac_get(output, WR_DAC_RESOLUTION)));
@@ -185,6 +190,7 @@ void dacWrite(uint8_t pin, uint8_t value)
 
 void dacDisable(uint8_t pin)
 {
+    wr_arduino_send_held();
     if (g_dac[pin] > 0)
         wr_close(g_dac[pin]);
     g_dac[pin] = 0;
@@ -192,6 +198,7 @@ void dacDisable(uint8_t pin)
 
 void analogWrite(uint8_t pin, int value)
 {
+    wr_arduino_send_held();
     uint32_t max = (1u << g_write_bits) - 1u;
     uint32_t level = value < 0 ? 0u : (uint32_t)value > max ? max : (uint32_t)value;
     int32_t output = 0;
@@ -228,6 +235,7 @@ void analogWriteFrequency(uint8_t pin, uint32_t frequency_hz)
 /* A square wave: half duty at the frequency; with a duration it stops by itself. */
 void tone(uint8_t pin, unsigned int frequency, unsigned long duration)
 {
+    wr_arduino_send_held();
     int32_t output;
     if (frequency == 0)
     {
@@ -245,6 +253,7 @@ void tone(uint8_t pin, unsigned int frequency, unsigned long duration)
 
 void noTone(uint8_t pin)
 {
+    wr_arduino_send_held();
     if (g_pwm[pin] > 0)
         wr_pwm_set_duty(g_pwm[pin], 0u);
     if (g_tone_pin == pin)
@@ -287,6 +296,7 @@ static void run_interrupts(void)
 
 void delay(unsigned long ms)
 {
+    wr_arduino_send_held();
     uint64_t deadline = wr_time_ms() + ms;
     run_interrupts();
     for (;;)
@@ -315,6 +325,7 @@ void delay(unsigned long ms)
 /* The kernel's clock counts milliseconds; shorter waits give other programs a turn until it moves on. */
 void delayMicroseconds(unsigned int us)
 {
+    wr_arduino_send_held();
     unsigned long start = micros();
     if (us >= 1000u)
     {
@@ -328,6 +339,7 @@ void delayMicroseconds(unsigned int us)
 
 void yield(void)
 {
+    wr_arduino_send_held();
     run_interrupts();
     sched_yield();
 }
@@ -405,4 +417,11 @@ unsigned long pulseIn(uint8_t pin, uint8_t state, unsigned long timeout)
 }
 
 /* For main.cpp: interrupts that came in during loop(). */
-void wr_arduino_after_loop(void) { run_interrupts(); }
+void wr_arduino_after_loop(void)
+{
+    wr_arduino_send_held();
+    run_interrupts();
+}
+
+/* Writes held back, and what sends them (decision 8); NULL while none are. */
+extern "C" void (*wr_arduino_held)(void) = nullptr;

@@ -68,8 +68,8 @@ something.
 **Decided (2026-11-02, 1-Wire 2026-11-07).** `Wire` turns
 `beginTransmission` … `endTransmission(false)` + `requestFrom` into one
 transaction with a repeated start; `SPI` and `OneWire` take the whole bus,
-each call one transaction; libraries drive chip select with
-`digitalWrite`; `OneWire.search()` runs in the kernel.
+each call one transaction (SPI's single bytes held and sent together,
+decision 8); libraries drive chip select with `digitalWrite`; `OneWire.search()` runs in the kernel.
 
 **Why.** The kernel moves bytes on a bus in transactions it can run in the
 background and share between programs; a byte at a time from a program
@@ -107,3 +107,89 @@ exact.
 
 **Instead.** Spinning on a fine clock: exact only on a board running one
 program, which is not what the system is.
+
+## 8. SPI bytes held back until a reply is read
+
+**Decided and built (2026-12-04).** Found running Adafruit's ST7735 and
+GC9A01A libraries unmodified on an ESP32: a screen fill took seconds. The
+user: «элегантное решение которое по стандартам», without changing the
+libraries.
+
+### Problem
+
+Libraries for boards they do not know send each byte with
+`SPI.transfer(b)` (Adafruit_SPITFT outside ESP32 and RP2040), and each
+call was a transaction of the kernel (decision 5): a fill of a 128x128
+screen, 32768 of them. On an ESP32 one costs 74.5 us in the kernel and
+the board's port and as much again in the program (the kernel's profile,
+wasm-rtos decision 22): 3 to 6 seconds a fill. Sending them together needs
+to know that a byte's reply is not wanted, and `transfer()` returns it.
+
+### Decision
+
+**Writes are held back; reading a reply sends them**, as a bus posts its
+writes and a read waits for them.
+
+- `SPI.transfer(b)` puts the byte in the bus's batch (up to 512 bytes,
+  `WR_SPI_HELD_MAX`: the program's RAM against the calls)
+  and returns an `SPIReply`, which becomes the received byte when it is
+  used as one (`uint8_t x = SPI.transfer(0)`): the batch is sent then, in
+  place, as one transaction, and the replies are read from it. A reply
+  never used costs nothing (`SPI.transfer(w >> 8);`). `transfer16` gives an
+  `SPIReply16` alike, its two bytes in one batch.
+- **Sent before anything else**: every other input and output of the
+  core and its libraries (pins, analog, tone, `delay`, `yield`, `Serial`,
+  `Wire`, `OneWire`, the LED strip) sends the held bytes first, through
+  one pointer the core tests (`wr_arduino_held`), so the bytes reach the
+  bus in order with chip select, data/command and everything else; so do
+  `endTransaction`, a change of settings, the bulk calls and the end of
+  `loop()`.
+- **A reply read later** (`auto r = SPI.transfer(x); ... r`) is there
+  while its batch is the last: the replies stay in the batch until the
+  next byte starts another. Older ones read 0.
+- `device()` opens the bus again only when the settings changed, instead
+  of comparing them at every byte.
+- **The same API**: sketches and libraries that use `transfer()` as
+  `uint8_t` build unchanged; the kernel's interface is the one transaction
+  it was. Only taking the method's address as `uint8_t (SPIClass::*)(uint8_t)`
+  differs, which no library does.
+
+### Why
+
+- It is how buses keep order and speed: posted writes, reads that wait
+  (PCI, a processor's write-combining buffer). The C++ library does the
+  same for `std::vector<bool>`: its `operator[]` returns a proxy that
+  becomes the bit.
+- The only place that knows a reply was dropped is where it is dropped:
+  the library. The kernel and its interface cannot tell, and the libraries
+  stay as they are.
+
+### Instead
+
+- **A write-only bus in the device profile**: right for displays with no
+  MISO, wrong for a bus a card shares, and an interface to add.
+- **ESP32's `write()`, `write16()`, `writePixels()`**: Adafruit uses them
+  only where `ESP32` is defined, with the rest of that chip's code.
+- **A cheaper kernel call**: still wanted (decision 22's numbers), but a
+  call per byte stays a call per byte.
+
+### Checks
+
+- wasm-rtos-tests `arduino_spi_batch`: a command, 1500 data bytes and
+  three more sent one `transfer()` at a time make 4 transactions (1 byte
+  with DC low, 512, 512 and 479 with DC high), a reply read at once and one
+  read later are the device's; with the SPI before this, 1504
+  transactions, and it fails. The other Arduino tests with replies
+  (`arduino_core`: `transfer` 0xA5, `transfer16` 0xEDCB) pass as before.
+- Adafruit ST7735's own `graphicstest` (the one line it asks to change for
+  a 1.44" 128x128 display), unmodified otherwise, on an ESP32 with the
+  display: a screen fill 2287 to 6549 ms before (one transaction a byte,
+  where the code lies in flash moving it), 703 ms with the bytes held, 321
+  ms with `transfer()`'s store inline; the bus's calls during a fill about
+  32000 to about 100; the whole example 164 to 61 s (the rest is its own
+  `delay`s). The kernel's profile then finds 90 percent of the samples in
+  the library's own loop (`Adafruit_SPITFT::writeColor`): what is left is
+  the interpreter's.
+- Adafruit GC9A01A's own `graphicstest`, unmodified, on a computer: the
+  fill 69 to 25 ms, its bus calls 716729 to 8432; filled rectangles 155
+  to 58 ms.
