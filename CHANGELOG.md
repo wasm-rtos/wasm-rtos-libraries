@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Programs' headers from `program/`: the kernel and the devices keep
+  `wasm-rtos.h` and `wasm-rtos-hw.h` there (was `include/`); the Arduino
+  build adds `<wasm-rtos>/program`.
+
 - **`digitalWrite` and `digitalRead` twice as fast**: a pin already open
   goes straight to its call; closing its PWM or analog output and opening
   it happen only the first time (an open pin has neither: opening them

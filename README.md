@@ -11,13 +11,13 @@ of them.
 
 Why they are made the way they are: [`docs/decisions.md`](docs/decisions.md).
 
-Each library builds against `include/wasm-rtos.h` from a wasm-rtos checkout,
+Each library builds against `program/wasm-rtos.h` from a wasm-rtos checkout,
 found through `WASM_RTOS` (by default `wasm-rtos` next to this repository).
 
 ## Devices
 
 `devices/wasm-rtos-devices.h`: helpers, all in the header, on the device
-calls of wasm-rtos-hw (`include/wasm-rtos-hw.h`, which `wasm-rtos.h`
+calls of wasm-rtos-hw (`program/wasm-rtos-hw.h`, which `wasm-rtos.h`
 includes). Add `-I<wasm-rtos-libraries>/devices` and include
 `wasm-rtos-devices.h`. Examples: [`i2c.c`](https://github.com/wasm-rtos/wasm-rtos-examples/blob/main/programs/i2c.c), [`spi.c`](https://github.com/wasm-rtos/wasm-rtos-examples/blob/main/programs/spi.c),
 [`uart.c`](https://github.com/wasm-rtos/wasm-rtos-examples/blob/main/programs/uart.c), [`pulse.c`](https://github.com/wasm-rtos/wasm-rtos-examples/blob/main/programs/pulse.c), [`onewire.c`](https://github.com/wasm-rtos/wasm-rtos-examples/blob/main/programs/onewire.c).
