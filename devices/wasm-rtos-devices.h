@@ -5,7 +5,7 @@
  * Helpers for programs that use wasm-rtos devices: the usual bus
  * transactions, addressable LEDs, NEC infrared frames, 1-Wire's CRC and
  * DS18B20 temperature sensors. Built into the program from this header,
- * on the device calls of wasm-rtos-hw's include/wasm-rtos-hw.h; the
+ * on the device calls of wasm-rtos-hw's program/wasm-rtos-hw.h; the
  * operating system carries none of it (decision 1).
  */
 
