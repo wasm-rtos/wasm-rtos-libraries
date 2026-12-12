@@ -66,4 +66,6 @@ for source in "${sources[@]}" "$ARDUINO_DIR"/cores/wasm-rtos/*.cpp "$ARDUINO_DIR
         -DARDUINO=10819 "${includes[@]}" "${language[@]}" -c "$source" -o "$object"
     objects+=("$object")
 done
-"$CXX" "${target[@]}" -fno-exceptions -fno-rtti "${objects[@]}" -o "$output"
+# Without the C library's debug information (DWARF, several times the code): a board that reads a program
+# into RAM reads all of it. Function names stay, for traces.
+"$CXX" "${target[@]}" -fno-exceptions -fno-rtti -Wl,--strip-debug "${objects[@]}" -o "$output"
