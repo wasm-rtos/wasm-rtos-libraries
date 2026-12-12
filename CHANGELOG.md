@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Sketches without debug information**: the Arduino build links with
+  `--strip-debug`, as the C library of a WASI SDK brings its DWARF along;
+  function names stay, for traces. The simulator's sketch: 226 KB to 30 KB.
+
 - Programs' headers from `program/`: the kernel and the devices keep
   `wasm-rtos.h` and `wasm-rtos-hw.h` there (was `include/`); the Arduino
   build adds `<wasm-rtos>/program`.
